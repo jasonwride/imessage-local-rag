@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bubbles · your texts</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <!-- Everything on this page is served by `imrag serve` on this Mac. No CDNs, no fonts,
+       no analytics: the server's Content-Security-Policy blocks any other address. -->
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="shell">
+    <nav class="nav" aria-label="Sections">
+      <a class="brand" href="#/">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span></span>
+        <span class="brand-name">Bubbles</span>
+      </a>
+      <a class="nav-link" href="#/" data-nav="home"><span aria-hidden="true">🏠</span><span>Overview</span></a>
+      <a class="nav-link" href="#/people" data-nav="people"><span aria-hidden="true">💬</span><span>People</span></a>
+      <a class="nav-link" href="#/explore" data-nav="explore"><span aria-hidden="true">🔭</span><span>Explore</span></a>
+      <a class="nav-link" href="#/topics" data-nav="topics"><span aria-hidden="true">🧭</span><span>Topics</span></a>
+      <a class="nav-link" href="#/photos" data-nav="photos"><span aria-hidden="true">📸</span><span>Photos</span></a>
+      <a class="nav-link" href="#/search" data-nav="search"><span aria-hidden="true">🔎</span><span>Search</span></a>
+      <a class="nav-link" href="#/ask" data-nav="ask"><span aria-hidden="true">🔮</span><span>Ask</span></a>
+      <button class="theme-toggle" type="button" id="theme-toggle" aria-label="Switch light or dark theme">
+        <span aria-hidden="true">🌗</span><span>Theme</span>
+      </button>
+    </nav>
+    <main id="main" class="main" tabindex="-1">
+      <p class="loading">Loading…</p>
+    </main>
+  </div>
+  <div id="tooltip" class="tooltip" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

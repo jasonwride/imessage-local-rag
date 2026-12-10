@@ -1,0 +1,57 @@
+[project]
+name = "imrag"
+version = "0.1.0"
+description = "Fully local RAG and analytics over your own iMessage history"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.0",      # vector math (brute-force cosine search)
+    "httpx>=0.27",     # the ONLY network client; talks to Ollama on the LAN
+    "fastapi>=0.115",  # small local API for the dashboard data layer
+    "uvicorn>=0.30",
+    "openTSNE>=1.0",   # lays out the Explore map (t-SNE); brings scipy and scikit-learn
+    "pyobjc-framework-Vision>=11; sys_platform == 'darwin'",  # Apple Vision OCR and labels for photos (llm/apple.py)
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "pillow>=10",      # draws the synthetic test photos (fixture only; the app never imports it)
+]
+
+[project.scripts]
+imrag = "imrag.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/imrag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["legacy", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src/imrag"]
+strict = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["openTSNE", "openTSNE.*", "sklearn", "sklearn.*", "Vision", "Foundation"]
+ignore_missing_imports = true

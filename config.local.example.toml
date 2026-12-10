@@ -1,0 +1,17 @@
+# Copy to config.local.toml (gitignored) and fill in your own values.
+# It is deep-merged over config.toml, so list only what you change.
+
+[hosts]
+# A second machine on your LAN running Ollama, e.g. a desktop with a GPU.
+# Only LAN and loopback addresses are accepted (src/imrag/llm/ollama.py refuses anything else).
+pc = "http://192.168.1.50:11434"
+
+# Send the heavy model roles to that machine; anything not listed stays on "mac".
+[models.embedding]
+host = "pc"
+[models.answer]
+host = "pc"
+[models.summarizer]
+host = "pc"
+[models.captioner]
+host = "pc"

@@ -1,0 +1,209 @@
+# imrag configuration — committed defaults.
+#
+# Override anything for your machine in config.local.toml (gitignored); it is
+# deep-merged over this file. Nothing about models, hosts or tuning is
+# hardcoded in the Python code: swapping a model is a one-line change here.
+
+[paths]
+data_dir = "data"                                   # everything private lives here (gitignored)
+chat_db = "~/Library/Messages/chat.db"              # opened READ-ONLY, then snapshotted
+addressbook_dir = "~/Library/Application Support/AddressBook"
+contacts_override = "contacts.local.json"           # optional manual handle -> name map
+attachments_home = "~"                              # what "~" means in chat.db's attachment paths (read-only)
+
+# -----------------------------------------------------------------------------
+# Ollama hosts. Each model role below names one of these.
+# Hosts must be loopback or private-LAN addresses; anything else is refused at
+# startup (see imrag/llm/ollama.py) because message content must never leave
+# the local network.
+# -----------------------------------------------------------------------------
+[hosts]
+mac = "http://127.0.0.1:11434"
+pc = ""          # the Windows GPU box, e.g. "http://10.0.0.50:11434" — set in config.local.toml
+
+[ollama]
+connect_timeout_s = 5
+request_timeout_s = 600
+keep_alive = "10m"
+
+# -----------------------------------------------------------------------------
+# Model roles. `backend` is "ollama" or "fake" (deterministic, offline; used by tests).
+# `host` is a key of [hosts]. `options` is passed straight to Ollama.
+# -----------------------------------------------------------------------------
+[models.embedding]
+backend = "ollama"
+host = "mac"
+name = "bge-m3"
+batch_size = 64                  # texts per request; affects speed only
+
+[models.answer]
+backend = "ollama"
+host = "mac"
+name = "gemma4:12b-it-qat"       # chosen on the answer eval (DECISIONS.md, "Answer model")
+think = false
+options = { temperature = 0.1, num_ctx = 8192 }
+
+[models.summarizer]
+backend = "ollama"
+host = "mac"
+name = "qwen3.5:9b"
+think = false
+options = { temperature = 0.2, num_ctx = 8192 }
+
+[models.proposer]          # proposes eval question/answer candidates
+backend = "ollama"
+host = "mac"
+name = "qwen3.5:9b"
+think = false
+options = { temperature = 0.4, num_ctx = 8192 }
+
+[models.judge]             # grades answers against approved ground truth
+backend = "ollama"
+host = "mac"
+name = "qwen3.5:9b"
+think = false
+options = { temperature = 0.0, num_ctx = 8192 }
+
+[models.reviewer]          # second opinion on proposed eval questions (`imrag eval review`)
+backend = "ollama"
+host = "mac"
+name = "gemma4:12b-it-qat"       # deliberately not the proposer's model
+think = false
+options = { temperature = 0.0, num_ctx = 8192 }
+
+[models.reranker]          # only used when retrieval.rerank = true
+backend = "ollama"
+host = "mac"
+name = "gemma4:12b-it-qat"       # same as the answer model: no swap per question (DECISIONS.md, "Reranking")
+think = false
+options = { temperature = 0.0, num_ctx = 8192 }
+
+[models.captioner]         # describes photos for search (`imrag captions run`); must be a vision model
+backend = "ollama"
+host = "mac"
+name = "gemma4:12b-it-qat"       # measured 2026-12-08 (DECISIONS.md, "Photo readers measured")
+think = false
+# num_predict caps a reply: about 1 photo in 10 made the model ramble for 40-60 s until it failed.
+options = { temperature = 0.0, num_ctx = 4096, num_predict = 400 }
+
+# Per-embedding-model text prefixes. Some models are trained with task
+# prefixes and lose accuracy without them. Looked up by model name (with or
+# without the ":tag"); models not listed get no prefix. These are part of the
+# index version, so changing one triggers a clean re-index.
+[embedding_profiles."nomic-embed-text"]
+query_prefix = "search_query: "
+document_prefix = "search_document: "
+
+[embedding_profiles."nomic-embed-text-v2-moe"]
+query_prefix = "search_query: "
+document_prefix = "search_document: "
+
+[embedding_profiles."mxbai-embed-large"]
+query_prefix = "Represent this sentence for searching relevant passages: "
+
+[embedding_profiles."qwen3-embedding"]
+query_prefix = "Instruct: Given a question about a text message history, retrieve the conversation excerpts that answer it\nQuery: "
+
+[embedding_profiles."embeddinggemma"]
+query_prefix = "task: search result | query: "
+document_prefix = "title: none | text: "
+
+[embedding_profiles."embeddinggemma-2"]      # assumed to follow embeddinggemma; checked by the eval
+query_prefix = "task: search result | query: "
+document_prefix = "title: none | text: "
+
+[embedding_profiles."snowflake-arctic-embed2"]
+query_prefix = "query: "
+
+# -----------------------------------------------------------------------------
+# Ingestion
+# -----------------------------------------------------------------------------
+[ingest]
+skip_recently_deleted = true     # messages sitting in Messages' "Recently Deleted" are not ingested
+lookback_rows = 5000             # re-read this many of the newest rows each run (catches late updates)
+my_name = "Me"                   # how your own messages are labelled in chunks and citations
+
+# -----------------------------------------------------------------------------
+# Chunking. `strategy` picks one of the tables below. Strategy + parameters are
+# hashed into the index id, so a change here builds a new index.
+# -----------------------------------------------------------------------------
+[chunking]
+strategy = "gap_window"
+timezone = "auto"                # dates in chunk text; "auto" = this Mac's zone when first indexed, or e.g. "America/Denver"
+reactions = true                 # append current tapbacks to the message they are on, e.g. "(👍 Maya)"
+captions = false                 # photos read "[photo: <caption>]" instead of "[photo]" (DECISIONS.md, photos); on = a new index
+
+[chunking.gap_window]            # sessions split on silence, then packed into windows
+gap_minutes = 90                 # a longer silence than this starts a new session
+max_chars = 1200                 # soft cap on a window's rendered text
+# min_session_chars = 300        # optional: a session shorter than this continues across the silence (up to 24h)
+overlap_turns = 2                # speaker turns repeated at the start of the next window
+header = true                    # prefix each chunk with "[chat title | date]"
+
+[chunking.turn_sliding]          # fixed-size sliding window over speaker turns
+gap_minutes = 360
+window_turns = 8
+stride_turns = 4
+header = true
+
+[chunking.per_message]           # baseline only: one chunk per message (for the eval comparison)
+header = true
+
+# -----------------------------------------------------------------------------
+# Retrieval
+# -----------------------------------------------------------------------------
+[retrieval]
+mode = "hybrid"                  # "hybrid" | "bm25" | "vector"
+fusion = "score"                 # "score" (confidence-weighted scores) | "rrf" (reciprocal rank); see retrieval/search.py
+top_k = 8                        # chunks handed to the answer model
+candidates = 50                  # per-retriever candidates before fusion
+bm25_weight = 1.0                # keyword influence (score fusion scales it by keyword confidence)
+vector_weight = 1.0
+rrf_k = 60                       # only used by fusion = "rrf"
+query_filters = "soft"           # who/when parsed from the question: "off" | "hard" (filter) | "soft" (boost)
+soft_filter_boost = 0.25         # score fusion: bonus for chunks matching the parsed who/when
+rerank = true                    # measured gain on real questions (DECISIONS.md, "Reranking")
+reranker = "listwise"            # "listwise" (chat model) | "decision" (decision model, Ollama 0.40.9+)
+rerank_candidates = 20
+min_vector_score = 0.0           # below this best cosine AND no keyword hit -> "nothing relevant found"
+
+[answer]
+prompt_version = "v1"
+max_context_chars = 9000
+
+# -----------------------------------------------------------------------------
+# Summarization queue
+# -----------------------------------------------------------------------------
+[summarize]
+prompt_version = "v1"            # bump when prompts in summarize/prompts.py change (old results stay cached)
+min_messages = 6                 # a conversation-month with fewer messages gets no summary
+max_input_chars = 14000          # longer months are summarized in parts, then merged
+thread_days = 60                 # "recent threads": exchanges in the last N days of data
+thread_gap_minutes = 180         # a longer silence starts a new thread
+thread_min_messages = 6
+offline_retry_s = 60             # how often to check whether an unreachable model host is back
+max_attempts = 3                 # per job, for model errors (bad JSON etc.)
+# topics = ["plans and logistics", ...]   # optional: replace the default topic list (summarize/prompts.py)
+
+# -----------------------------------------------------------------------------
+# Photo captions (DECISIONS.md, photos). The model is [models.captioner].
+# -----------------------------------------------------------------------------
+[captions]
+prompt_version = "v1"            # bump when the prompt in captions/queue.py changes (old captions stay cached)
+max_px = 1024                    # long side of the picture sent to the model; larger ones are shrunk with sips
+max_chars = 300                  # caption length cap (description plus any text read from the picture)
+offline_retry_s = 60             # how often to check whether an unreachable model host is back
+max_attempts = 2                 # per photo, for model errors (bad JSON etc.); at temperature 0 a retry rarely helps
+also = []                        # more readings per item, e.g. ["apple-vision|v1", "gemma4:12b-it-qat|sound-v1"] (Apple Vision; videos' sound)
+
+# -----------------------------------------------------------------------------
+# Eval
+# -----------------------------------------------------------------------------
+[eval]
+test_fraction = 0.30             # held out; never used for tuning
+jury = ["gemma4:12b-it-qat", "ministral-3:14b"]  # `eval jury` judges, on the reviewer's host; never the proposer's family
+ks = [1, 3, 5, 10]
+
+[api]
+host = "127.0.0.1"               # local only
+port = 8765

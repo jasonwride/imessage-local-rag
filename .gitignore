@@ -1,0 +1,70 @@
+# =============================================================================
+# PRIVACY RULE: no message data in git. Ever.
+# Everything derived from real messages lives under data/ and is ignored.
+# tests/test_gitignore.py verifies these rules; run it before trusting a commit.
+# =============================================================================
+
+# --- All runtime data: databases, snapshots, indexes, eval sets, logs, archives
+data/
+
+# --- Belt and braces: data-shaped files are ignored wherever they appear
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.abcddb
+*.npy
+*.npz
+*.jsonl
+*.log
+*.pkl
+*.parquet
+*.csv
+
+# Legacy data locations from the old implementation (now archived under data/)
+chroma_db/
+exported_chats_with_names/
+contact_mappings.json
+chroma_index_state.json
+attachment_captions.json
+insights_data.json
+insights_state.json
+insights_dashboard.html
+repomix-output.xml
+
+# --- Local configuration and secrets
+.env
+config.local.toml
+contacts.local.json
+
+# --- Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+
+# --- macOS / editors
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# --- Xcode (legacy/LocalAIAssistant)
+build/
+Build/
+DerivedData/
+xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.app
+*.dSYM
+*.ipa
