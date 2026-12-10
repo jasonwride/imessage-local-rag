@@ -4,7 +4,20 @@ Search, question answering and a stats dashboard over my own iMessage history, r
 
 It's a student project. I built it to learn how retrieval-augmented generation actually behaves on messy personal data, and to see how far local models can go without sending anything to a cloud service. It works well for me, but it's not a polished product, and some choices below were measured on small or model-reviewed question sets (I say which).
 
-<!-- Screenshots: docs/screenshots/*.png, taken from the demo (bash scripts/demo.sh), never from real data. -->
+![Overview: totals, awards, the conversation wave and who you text most](docs/screenshots/overview.png)
+
+<table>
+<tr>
+<td><img src="docs/screenshots/ask.png" alt="Ask: an answer with the message it came from"></td>
+<td><img src="docs/screenshots/photos.png" alt="Photos: what local models read from photos, videos and voice notes"></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/explore-map.png" alt="The map: every conversation placed by meaning"></td>
+<td><img src="docs/screenshots/year-review.png" alt="Year in review"></td>
+</tr>
+</table>
+
+*All screenshots are from the demo's made-up dataset (`bash scripts/demo.sh`), never from real messages.*
 
 ## What it does
 
